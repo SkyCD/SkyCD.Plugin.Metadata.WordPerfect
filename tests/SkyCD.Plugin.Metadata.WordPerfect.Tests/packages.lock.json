@@ -126,6 +126,15 @@
           "OfficeIMO.Core": "3.6.2"
         }
       },
+      "SkyCD.Plugin.Imaging": {
+        "type": "Transitive",
+        "resolved": "0.1.0",
+        "contentHash": "6bt8Zyo+as0QQdAIx0uFrkKr+qP2O5h5x1HHgUyYEylr6abiWjP7AyUDeKQ/syJ1pOZgHjLojaTrNkV+r82o1g==",
+        "dependencies": {
+          "SkiaSharp": "3.119.4",
+          "SkiaSharp.NativeAssets.Linux": "3.119.4"
+        }
+      },
       "System.IO.Packaging": {
         "type": "Transitive",
         "resolved": "10.0.2",
@@ -175,10 +184,7 @@
         "type": "Project",
         "dependencies": {
           "OfficeIMO.Word": "[3.6.2, )",
-          "SkiaSharp": "[3.119.4, )",
-          "SkiaSharp.NativeAssets.Linux": "[3.119.4, )",
-          "SkiaSharp.NativeAssets.Win32": "[3.119.4, )",
-          "SkiaSharp.NativeAssets.macOS": "[3.119.4, )",
+          "SkyCD.Plugin.Imaging": "[0.1.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.2, 3.0.0-alpha.2]"
         }
       }
