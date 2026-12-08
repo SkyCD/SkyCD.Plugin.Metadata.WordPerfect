@@ -1,8 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using SkiaSharp;
-using SkyCD.Plugin.Preview.Export;
+using SkyCD.Plugin.Imaging;
 
 namespace SkyCD.Plugin.Metadata.WordPerfect.Export;
 
@@ -49,34 +48,13 @@ public sealed class SkiaWordPerfectThumbnailRenderer : IWordPerfectThumbnailRend
         int maxCharacters,
         CancellationToken cancellationToken)
     {
-        using var page = SkiaPageRenderer.TryCreate(maxDimension);
+        using var page = DocumentThumbnailRenderer.TryCreate(maxDimension);
         if (page is null)
         {
             return null;
         }
 
-        var font = page.GetFont(SKFontStyle.Normal);
-        foreach (var token in SkiaPageText.TokenizePreservingNewlines(text))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (token == "\n")
-            {
-                page.AdvanceLine();
-                if (page.IsFinished)
-                {
-                    break;
-                }
-
-                continue;
-            }
-
-            if (!page.TryDrawToken(font, token, maxCharacters: maxCharacters))
-            {
-                break;
-            }
-        }
-
+        page.TryDrawText(text, maxCharacters: maxCharacters, cancellationToken: cancellationToken);
         return page.EncodePng();
     }
 }
