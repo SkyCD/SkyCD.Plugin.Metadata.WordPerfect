@@ -25,21 +25,12 @@ public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private readonly WordPerfectPluginOptions options;
 
@@ -56,26 +47,26 @@ public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(WordPerfectSchema.Extensions, WordPerfectSchema.ContentTypes, WordPerfectSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         try
         {
             var data = await WordPerfectSourceReader
-                .ReadAllAsync(item, source, options.MaxSourceBytes, cancellationToken)
+                .ReadAllAsync(input, properties, options.MaxSourceBytes, cancellationToken)
                 .ConfigureAwait(false);
-            progress?.Report(new MediaProgress(0.5));
+            input.Progress?.Report(new MediaProgress(0.5));
 
             var document = WordPerfectDocument.Parse(data.Data, data.Storage);
             cancellationToken.ThrowIfCancellationRequested();
-            progress?.Report(new MediaProgress(0.9));
+            input.Progress?.Report(new MediaProgress(0.9));
 
-            var values = BuildValues(document);
-            progress?.Report(new MediaProgress(1));
-            return new MediaExtractionResult(values);
+            WriteProperties(properties, document);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is WordPerfectDecodeException
                                               or WordPerfectAuthenticationRequiredException
@@ -90,21 +81,18 @@ public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
         }
     }
 
-    private static List<MediaMetadataValue> BuildValues(WordPerfectDocument document)
+    private static void WriteProperties(IDictionary<string, object> properties, WordPerfectDocument document)
     {
-        var values = new List<MediaMetadataValue>
-        {
-            new(WordPerfectSchema.Container, MediaMetadataType.Text, Text: "wpd"),
-            new(WordPerfectSchema.Storage, MediaMetadataType.Text, Text: document.Storage),
-            new(WordPerfectSchema.FormatVersion, MediaMetadataType.Text, Text: document.FormatVersion),
-            new(WordPerfectSchema.IsEncrypted, MediaMetadataType.Boolean, Boolean: false)
-        };
+        properties[WordPerfectSchema.Container] = "wpd";
+        properties[WordPerfectSchema.Storage] = document.Storage;
+        properties[WordPerfectSchema.FormatVersion] = document.FormatVersion;
+        properties[WordPerfectSchema.IsEncrypted] = false;
 
         foreach (var (tag, key) in WordPerfectSchema.TextFields)
         {
             if (document.Summary.TryGetValue(tag, out var value) && value.Text is { } text)
             {
-                values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: text));
+                properties[key] = text;
             }
         }
 
@@ -112,10 +100,9 @@ public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
         {
             if (document.Summary.TryGetValue(tag, out var value) && value.Timestamp is { } timestamp)
             {
-                values.Add(new MediaMetadataValue(key, MediaMetadataType.Timestamp, Timestamp: timestamp));
+                properties[key] = timestamp;
             }
         }
 
-        return values;
     }
 }

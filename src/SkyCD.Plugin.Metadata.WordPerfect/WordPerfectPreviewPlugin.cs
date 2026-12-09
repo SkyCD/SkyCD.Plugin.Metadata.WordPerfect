@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
@@ -20,8 +21,20 @@ namespace SkyCD.Plugin.Metadata.WordPerfect;
 /// same failures as extraction, which keeps "no preview" distinguishable from "cannot read". Rendering
 /// itself is delegated to <see cref="IWordPerfectThumbnailRenderer"/>.
 /// </remarks>
-public sealed class WordPerfectPreviewPlugin : IMediaPreviewCapability
+public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "WordPerfect Preview";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
     private readonly WordPerfectPluginOptions options;
     private readonly IWordPerfectThumbnailRenderer renderer;
 
@@ -45,52 +58,53 @@ public sealed class WordPerfectPreviewPlugin : IMediaPreviewCapability
     public MediaDescriptor Descriptor =>
         new(WordPerfectSchema.Extensions, WordPerfectSchema.ContentTypes, WordPerfectSchema.Preview);
 
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         if (!renderer.IsAvailable)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         try
         {
             var data = await WordPerfectSourceReader
-                .ReadAllAsync(item, source, options.MaxSourceBytes, cancellationToken)
+                .ReadAllAsync(input, properties, options.MaxSourceBytes, cancellationToken)
                 .ConfigureAwait(false);
-            progress?.Report(new MediaProgress(0.4));
+            input.Progress?.Report(new MediaProgress(0.4));
 
             var document = WordPerfectDocument.Parse(data.Data, data.Storage);
             if (!document.SupportsStructuredText)
             {
                 // Macintosh and unknown bodies use different grammars, so there is no safe text sample to draw.
-                progress?.Report(new MediaProgress(1));
-                return new MediaPreviewResult([]);
+                input.Progress?.Report(new MediaProgress(1));
+                return MetadataGatheringResult.Skip(SourceId);
             }
 
             var text = WordPerfectBodyTextImporter
                 .ReadStructuredText(data.Data, options.MaxRenderedCharacters, cancellationToken);
             if (text is null)
             {
-                progress?.Report(new MediaProgress(1));
-                return new MediaPreviewResult([]);
+                input.Progress?.Report(new MediaProgress(1));
+                return MetadataGatheringResult.Skip(SourceId);
             }
 
             var png = await renderer
                 .RenderAsync(text, options.MaxThumbnailDimension, options.MaxRenderedCharacters, cancellationToken)
                 .ConfigureAwait(false);
-            progress?.Report(new MediaProgress(1));
+            input.Progress?.Report(new MediaProgress(1));
 
             if (png is null || png.Length == 0)
             {
-                return new MediaPreviewResult([]);
+                return MetadataGatheringResult.Skip(SourceId);
             }
 
-            return new MediaPreviewResult([new MediaPreviewArtifact("image/png", png)]);
+            properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact("image/png", png);
+            return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is WordPerfectDecodeException
                                               or WordPerfectAuthenticationRequiredException
