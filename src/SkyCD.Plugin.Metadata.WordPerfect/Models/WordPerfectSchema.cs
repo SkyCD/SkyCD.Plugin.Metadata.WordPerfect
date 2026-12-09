@@ -55,36 +55,36 @@ public static class WordPerfectSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Container, MediaMetadataType.Text),
-        new MediaMetadataField(Storage, MediaMetadataType.Text),
-        new MediaMetadataField(FormatVersion, MediaMetadataType.Text),
-        new MediaMetadataField(IsEncrypted, MediaMetadataType.Boolean),
-        new MediaMetadataField(Title, MediaMetadataType.Text),
-        new MediaMetadataField(Subject, MediaMetadataType.Text),
-        new MediaMetadataField(Author, MediaMetadataType.Text),
-        new MediaMetadataField(Keywords, MediaMetadataType.Text),
-        new MediaMetadataField(Category, MediaMetadataType.Text),
-        new MediaMetadataField(Abstract, MediaMetadataType.Text),
-        new MediaMetadataField(Comments, MediaMetadataType.Text),
-        new MediaMetadataField(Office, MediaMetadataType.Text),
-        new MediaMetadataField(Department, MediaMetadataType.Text),
-        new MediaMetadataField(Division, MediaMetadataType.Text),
-        new MediaMetadataField(Owner, MediaMetadataType.Text),
-        new MediaMetadataField(Project, MediaMetadataType.Text),
-        new MediaMetadataField(Publisher, MediaMetadataType.Text),
-        new MediaMetadataField(Language, MediaMetadataType.Text),
-        new MediaMetadataField(Source, MediaMetadataType.Text),
-        new MediaMetadataField(Status, MediaMetadataType.Text),
-        new MediaMetadataField(Security, MediaMetadataType.Text),
-        new MediaMetadataField(Purpose, MediaMetadataType.Text),
-        new MediaMetadataField(RevisionNumber, MediaMetadataType.Text),
-        new MediaMetadataField(VersionNumber, MediaMetadataType.Text),
-        new MediaMetadataField(DocumentNumber, MediaMetadataType.Text),
-        new MediaMetadataField(CreatedAt, MediaMetadataType.Timestamp),
-        new MediaMetadataField(CompletedAt, MediaMetadataType.Timestamp),
-        new MediaMetadataField(RecordedAt, MediaMetadataType.Timestamp),
-        new MediaMetadataField(ModifiedAt, MediaMetadataType.Timestamp),
-        new MediaMetadataField(VersionDate, MediaMetadataType.Timestamp)
+        new MediaMetadataField(Container),
+        new MediaMetadataField(Storage),
+        new MediaMetadataField(FormatVersion),
+        new MediaMetadataField(IsEncrypted),
+        new MediaMetadataField(Title),
+        new MediaMetadataField(Subject),
+        new MediaMetadataField(Author),
+        new MediaMetadataField(Keywords),
+        new MediaMetadataField(Category),
+        new MediaMetadataField(Abstract),
+        new MediaMetadataField(Comments),
+        new MediaMetadataField(Office),
+        new MediaMetadataField(Department),
+        new MediaMetadataField(Division),
+        new MediaMetadataField(Owner),
+        new MediaMetadataField(Project),
+        new MediaMetadataField(Publisher),
+        new MediaMetadataField(Language),
+        new MediaMetadataField(Source),
+        new MediaMetadataField(Status),
+        new MediaMetadataField(Security),
+        new MediaMetadataField(Purpose),
+        new MediaMetadataField(RevisionNumber),
+        new MediaMetadataField(VersionNumber),
+        new MediaMetadataField(DocumentNumber),
+        new MediaMetadataField(CreatedAt),
+        new MediaMetadataField(CompletedAt),
+        new MediaMetadataField(RecordedAt),
+        new MediaMetadataField(ModifiedAt),
+        new MediaMetadataField(VersionDate)
     ]);
 
     /// <summary>Extended document summary tags that carry display text, in publication order.</summary>
@@ -124,5 +124,5 @@ public static class WordPerfectSchema
     ];
 
     /// <summary>Preview results carry the rendered page rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, []);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
 }

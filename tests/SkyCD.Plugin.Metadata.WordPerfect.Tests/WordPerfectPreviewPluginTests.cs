@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,7 +23,7 @@ public class WordPerfectPreviewPluginTests
         Assert.Equal(["application/vnd.wordperfect"], descriptor.ContentTypes);
         Assert.Equal(WordPerfectSchema.PreviewSchemaId, descriptor.Schema.Id);
         Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Empty(descriptor.Schema.Fields);
+        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]
@@ -35,13 +36,9 @@ public class WordPerfectPreviewPluginTests
         var document = WordPerfectFixtures.DocumentWithBody(body);
         var plugin = new WordPerfectPreviewPlugin(new WordPerfectPluginOptions(maxThumbnailDimension: 320));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".wpd", "application/vnd.wordperfect", document.Length),
-            new ByteArrayMediaSource(document),
-            progress: null,
-            CancellationToken.None);
+        var result = await GetPreviewAsync(plugin, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/png", artifact.ContentType);
 
         var bytes = artifact.Data.ToArray();
@@ -67,11 +64,7 @@ public class WordPerfectPreviewPluginTests
             new WordPerfectPluginOptions(maxThumbnailDimension: 128, maxRenderedCharacters: 6),
             renderer);
 
-        await plugin.GeneratePreviewAsync(
-            new MediaItem(".wpd", null, document.Length),
-            new ByteArrayMediaSource(document),
-            progress: null,
-            CancellationToken.None);
+        await GetPreviewAsync(plugin, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
         Assert.Equal("Hello", renderer.Text);
         Assert.Equal(128, renderer.MaxDimension);
@@ -84,14 +77,9 @@ public class WordPerfectPreviewPluginTests
         var document = WordPerfectFixtures.DocumentWithBody([]);
         var renderer = new StubRenderer(available: true, image: [1, 2, 3]);
 
-        var result = await new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default, renderer)
-            .GeneratePreviewAsync(
-                new MediaItem(".wpd", null, document.Length),
-                new ByteArrayMediaSource(document),
-                progress: null,
-                CancellationToken.None);
+        var result = await GetPreviewAsync(new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default, renderer), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Null(renderer.Text);
     }
 
@@ -102,14 +90,9 @@ public class WordPerfectPreviewPluginTests
             WordPerfectFixtures.Text("WP5 leading text"));
         var renderer = new StubRenderer(available: true, image: [1, 2, 3]);
 
-        var result = await new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default, renderer)
-            .GeneratePreviewAsync(
-                new MediaItem(".wpd", null, document.Length),
-                new ByteArrayMediaSource(document),
-                progress: null,
-                CancellationToken.None);
+        var result = await GetPreviewAsync(new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default, renderer), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        Assert.Single(result.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("WP5 leading text", renderer.Text);
     }
 
@@ -119,13 +102,9 @@ public class WordPerfectPreviewPluginTests
         var document = WordPerfectFixtures.WithSummary(
             [], fileType: 0x2C, body: WordPerfectFixtures.Text("Unsupported layout"));
 
-        var result = await new WordPerfectPreviewPlugin().GeneratePreviewAsync(
-            new MediaItem(".wpd", null, document.Length),
-            new ByteArrayMediaSource(document),
-            progress: null,
-            CancellationToken.None);
+        var result = await GetPreviewAsync(new WordPerfectPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -135,36 +114,26 @@ public class WordPerfectPreviewPluginTests
             [], encryption: 1, body: WordPerfectFixtures.Text("Secret"));
 
         await Assert.ThrowsAsync<WordPerfectAuthenticationRequiredException>(
-            () => new WordPerfectPreviewPlugin().GeneratePreviewAsync(
-                new MediaItem(".wpd", null, document.Length),
-                new ByteArrayMediaSource(document),
-                progress: null,
-                CancellationToken.None));
+            () => GetPreviewAsync(new WordPerfectPreviewPlugin(), new ByteArrayMetadataStream(document), null, CancellationToken.None));
     }
 
     [Fact]
     public async Task NonWordPerfectSource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<WordPerfectDecodeException>(() => new WordPerfectPreviewPlugin()
-            .GeneratePreviewAsync(
-                new MediaItem(".wpd", null, 4),
-                new ByteArrayMediaSource("nope"u8.ToArray()),
-                progress: null,
-                CancellationToken.None));
+        await Assert.ThrowsAsync<WordPerfectDecodeException>(() => GetPreviewAsync(new WordPerfectPreviewPlugin(), new ByteArrayMetadataStream("nope"u8.ToArray()), null, CancellationToken.None));
     }
 
     [Fact]
     public async Task MissingRenderer_LeavesTheSourceUnread()
     {
         var document = WordPerfectFixtures.DocumentWithBody(WordPerfectFixtures.Text("Hello"));
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         var plugin = new WordPerfectPreviewPlugin(
             WordPerfectPluginOptions.Default, new StubRenderer(available: false, image: null));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".wpd", null, document.Length), source, null, CancellationToken.None);
+        var result = await GetPreviewAsync(plugin, source, null, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, source.ChargedBytes);
         Assert.Equal(0, source.ReadCount);
     }
@@ -174,15 +143,10 @@ public class WordPerfectPreviewPluginTests
     {
         var document = WordPerfectFixtures.DocumentWithBody(WordPerfectFixtures.Text("Hello"));
 
-        var result = await new WordPerfectPreviewPlugin(
-                WordPerfectPluginOptions.Default, new StubRenderer(available: true, image: null))
-            .GeneratePreviewAsync(
-                new MediaItem(".wpd", null, document.Length),
-                new ByteArrayMediaSource(document),
-                progress: null,
-                CancellationToken.None);
+        var result = await GetPreviewAsync(new WordPerfectPreviewPlugin(
+                WordPerfectPluginOptions.Default, new StubRenderer(available: true, image: null)), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -191,15 +155,10 @@ public class WordPerfectPreviewPluginTests
         var document = WordPerfectFixtures.DocumentWithBody(WordPerfectFixtures.Text("Hello"));
         var image = new byte[] { 0x89, 0x50, 0x4E, 0x47 };
 
-        var result = await new WordPerfectPreviewPlugin(
-                WordPerfectPluginOptions.Default, new StubRenderer(available: true, image: image))
-            .GeneratePreviewAsync(
-                new MediaItem(".wpd", null, document.Length),
-                new ByteArrayMediaSource(document),
-                progress: null,
-                CancellationToken.None);
+        var result = await GetPreviewAsync(new WordPerfectPreviewPlugin(
+                WordPerfectPluginOptions.Default, new StubRenderer(available: true, image: image)), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/png", artifact.ContentType);
         Assert.Equal(image, artifact.Data.ToArray());
     }
@@ -216,12 +175,7 @@ public class WordPerfectPreviewPluginTests
         var renderer = new StubRenderer(available: true, image: [9, 9, 9]);
 
         await Assert.ThrowsAsync<WordPerfectDecodeException>(() =>
-            new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default, renderer)
-                .GeneratePreviewAsync(
-                    new MediaItem(".wpd", null, document.Length),
-                    new ByteArrayMediaSource(document),
-                    progress: null,
-                    CancellationToken.None));
+            GetPreviewAsync(new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default, renderer), new ByteArrayMetadataStream(document), null, CancellationToken.None));
 
         Assert.Null(renderer.Text);
     }
@@ -233,14 +187,9 @@ public class WordPerfectPreviewPluginTests
             WordPerfectFixtures.DocumentWithBody(WordPerfectFixtures.Wp6Text("Wrapped text")));
         var renderer = new StubRenderer(available: true, image: [4, 5, 6]);
 
-        var result = await new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default, renderer)
-            .GeneratePreviewAsync(
-                new MediaItem(".wpd", null, document.Length),
-                new ByteArrayMediaSource(document),
-                progress: null,
-                CancellationToken.None);
+        var result = await GetPreviewAsync(new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default, renderer), new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-        Assert.Single(result.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("Wrapped text", renderer.Text);
     }
 
@@ -248,12 +197,10 @@ public class WordPerfectPreviewPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyRead()
     {
         var document = WordPerfectFixtures.DocumentWithBody(WordPerfectFixtures.Text("Hello"));
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
 
         await Assert.ThrowsAsync<WordPerfectSourceTooLargeException>(() =>
-            new WordPerfectPreviewPlugin(new WordPerfectPluginOptions(maxSourceBytes: 100))
-                .GeneratePreviewAsync(
-                    new MediaItem(".wpd", null, document.Length), source, null, CancellationToken.None));
+            GetPreviewAsync(new WordPerfectPreviewPlugin(new WordPerfectPluginOptions(maxSourceBytes: 100)), source, null, CancellationToken.None));
 
         Assert.Equal(0, source.ChargedBytes);
         Assert.Equal(0, source.ReadCount);
@@ -263,13 +210,11 @@ public class WordPerfectPreviewPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var document = WordPerfectFixtures.DocumentWithBody(WordPerfectFixtures.Text("Hello"));
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new WordPerfectPreviewPlugin()
-            .GeneratePreviewAsync(
-                new MediaItem(".wpd", null, document.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GetPreviewAsync(new WordPerfectPreviewPlugin(), source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -278,12 +223,10 @@ public class WordPerfectPreviewPluginTests
     public async Task Source_IsReadOnceAndChargedExactlyOnce()
     {
         var document = WordPerfectFixtures.DocumentWithBody(WordPerfectFixtures.Text("Hello"));
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
 
-        await new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default,
-                new StubRenderer(available: true, image: null))
-            .GeneratePreviewAsync(
-                new MediaItem(".wpd", null, document.Length), source, null, CancellationToken.None);
+        await GetPreviewAsync(new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default,
+                new StubRenderer(available: true, image: null)), source, null, CancellationToken.None);
 
         Assert.Equal(document.Length, source.ChargedBytes);
         Assert.Equal(1, source.ReadCount);
@@ -295,13 +238,8 @@ public class WordPerfectPreviewPluginTests
         var progress = new CollectingProgress();
         var document = WordPerfectFixtures.DocumentWithBody(WordPerfectFixtures.Text("Hello"));
 
-        await new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default,
-                new StubRenderer(available: true, image: [1]))
-            .GeneratePreviewAsync(
-                new MediaItem(".wpd", null, document.Length),
-                new ByteArrayMediaSource(document),
-                progress,
-                CancellationToken.None);
+        await GetPreviewAsync(new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default,
+                new StubRenderer(available: true, image: [1])), new ByteArrayMetadataStream(document), progress, CancellationToken.None);
 
         Assert.NotEmpty(progress.Reports);
         Assert.Equal(1, progress.Reports[^1]);
@@ -337,4 +275,12 @@ public class WordPerfectPreviewPluginTests
 
         public void Report(MediaProgress value) => Reports.Add(value.Fraction);
     }
+
+    private static async Task<MediaPreviewArtifact?> GetPreviewAsync(WordPerfectPreviewPlugin gatherer,
+        ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
+    {
+        var properties = await WordPerfectMetadataPluginTests.GatherAsync(gatherer, source, progress, token);
+        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+    }
+
 }

@@ -104,7 +104,7 @@ public class WordPerfectMetadataPluginTests
         Assert.Equal("flat", Text(result, WordPerfectSchema.Storage));
         Assert.Equal("6.1+", Text(result, WordPerfectSchema.FormatVersion));
         Assert.False(Boolean(result, WordPerfectSchema.IsEncrypted));
-        Assert.Equal(4, result.Values.Count);
+        Assert.Equal(4, result.Count);
         Assert.Null(Text(result, WordPerfectSchema.Title));
         AssertSchemaConformance(result);
     }
@@ -253,11 +253,10 @@ public class WordPerfectMetadataPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyRead()
     {
         var document = WordPerfectFixtures.WithoutSummary();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
 
         var exception = await Assert.ThrowsAsync<WordPerfectSourceTooLargeException>(() =>
-            new WordPerfectMetadataPlugin(new WordPerfectPluginOptions(maxSourceBytes: 100)).ExtractAsync(
-                new MediaItem(".wpd", null, document.Length), source, null, CancellationToken.None));
+            GatherAsync(new WordPerfectMetadataPlugin(new WordPerfectPluginOptions(maxSourceBytes: 100)), source, null, CancellationToken.None));
 
         Assert.Contains(document.Length.ToString(), exception.Message, StringComparison.Ordinal);
         Assert.Equal(0, source.ChargedBytes);
@@ -270,11 +269,10 @@ public class WordPerfectMetadataPluginTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var document = WordPerfectFixtures.WithoutSummary();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new WordPerfectMetadataPlugin().ExtractAsync(
-                new MediaItem(".wpd", null, document.Length), source, null, cancellation.Token));
+            GatherAsync(new WordPerfectMetadataPlugin(), source, null, cancellation.Token));
 
         Assert.Equal(0, source.ChargedBytes);
         Assert.Equal(0, source.ReadCount);
@@ -284,10 +282,9 @@ public class WordPerfectMetadataPluginTests
     public async Task Source_IsReadOnceAndChargedExactlyOnce()
     {
         var document = WordPerfectFixtures.Document(WordPerfectFixtures.TextGroup(17, null, "Title"));
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
 
-        await new WordPerfectMetadataPlugin().ExtractAsync(
-            new MediaItem(".wpd", null, document.Length), source, null, CancellationToken.None);
+        await GatherAsync(new WordPerfectMetadataPlugin(), source, null, CancellationToken.None);
 
         Assert.Equal(document.Length, source.ChargedBytes);
         Assert.Equal(1, source.ReadCount);
@@ -341,47 +338,35 @@ public class WordPerfectMetadataPluginTests
     {
         var progress = new CollectingProgress();
         var document = WordPerfectFixtures.WithoutSummary();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
 
-        await new WordPerfectMetadataPlugin().ExtractAsync(
-            new MediaItem(".wpd", null, document.Length), source, progress, CancellationToken.None);
+        await GatherAsync(new WordPerfectMetadataPlugin(), source, progress, CancellationToken.None);
 
         Assert.NotEmpty(progress.Reports);
         Assert.Equal(1, progress.Reports[^1]);
     }
 
-    private static async Task<MediaExtractionResult> ExtractAsync(byte[] document)
+    private static async Task<Dictionary<string, object>> ExtractAsync(byte[] document)
     {
-        var source = new ByteArrayMediaSource(document);
-        return await new WordPerfectMetadataPlugin().ExtractAsync(
-            new MediaItem(".wpd", "application/vnd.wordperfect", document.Length), source, null,
-            CancellationToken.None);
+        var source = new ByteArrayMetadataStream(document);
+        return await GatherAsync(new WordPerfectMetadataPlugin(), source, null, CancellationToken.None);
     }
 
-    private static string? Text(MediaExtractionResult result, string key) =>
-        result.Values.SingleOrDefault(value => value.Key == key)?.Text;
+    private static string? Text(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as string;
 
-    private static bool? Boolean(MediaExtractionResult result, string key) =>
-        result.Values.SingleOrDefault(value => value.Key == key)?.Boolean;
+    private static bool? Boolean(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as bool?;
 
-    private static DateTimeOffset? Timestamp(MediaExtractionResult result, string key) =>
-        result.Values.SingleOrDefault(value => value.Key == key)?.Timestamp;
+    private static DateTimeOffset? Timestamp(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as DateTimeOffset?;
 
-    private static void AssertSchemaConformance(MediaExtractionResult result)
+    private static void AssertSchemaConformance(Dictionary<string, object> result)
     {
         var fields = new WordPerfectMetadataPlugin().Descriptor.Schema.Fields
             .ToDictionary(field => field.Key, StringComparer.Ordinal);
 
-        Assert.Equal(result.Values.Count,
-            result.Values.Select(value => value.Key).Distinct(StringComparer.Ordinal).Count());
-
-        foreach (var value in result.Values)
-        {
-            Assert.True(fields.TryGetValue(value.Key, out var field), $"Unknown key {value.Key}.");
-            Assert.Equal(field!.Type, value.Type);
-            var payloads = new object?[] { value.Text, value.Integer, value.Number, value.Boolean, value.Timestamp };
-            Assert.Equal(1, payloads.Count(payload => payload is not null));
-        }
+        Assert.All(result.Keys, key => Assert.True(fields.ContainsKey(key), $"Unknown key {key}."));
     }
 
     private sealed class CollectingProgress : IProgress<MediaProgress>
@@ -390,4 +375,17 @@ public class WordPerfectMetadataPluginTests
 
         public void Report(MediaProgress value) => Reports.Add(value.Fraction);
     }
+
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
+        ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput("fixture.wpd", source) { Progress = progress })
+        {
+            var properties = new Dictionary<string, object>();
+            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture.wpd"), properties, input, token);
+            return properties;
+        }
+    }
+
 }
