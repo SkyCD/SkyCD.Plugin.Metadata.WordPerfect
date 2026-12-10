@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using System;
 using System.Threading;
@@ -22,8 +23,8 @@ public class WordPerfectPreviewPluginTests
         Assert.Equal([".wpd", ".wpt"], descriptor.Extensions);
         Assert.Equal(["application/vnd.wordperfect"], descriptor.ContentTypes);
         Assert.Equal(WordPerfectSchema.PreviewSchemaId, descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal(2, descriptor.Schema.Version);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]
@@ -280,7 +281,7 @@ public class WordPerfectPreviewPluginTests
         ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
     {
         var properties = await WordPerfectMetadataPluginTests.GatherAsync(gatherer, source, progress, token);
-        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
     }
 
 }
