@@ -16,7 +16,7 @@ public class WordPerfectMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsWordPerfectDocuments()
     {
-        var descriptor = new WordPerfectMetadataPlugin();
+        var descriptor = new WordPerfectMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Equal([".wpd", ".wpt"], descriptor.SupportedExtensions);
         Assert.Equal(["application/vnd.wordperfect"], descriptor.SupportedContentTypes);
@@ -252,7 +252,7 @@ public class WordPerfectMetadataPluginTests
         var source = new ByteArrayMetadataStream(document);
 
         var exception = await Assert.ThrowsAsync<WordPerfectSourceTooLargeException>(() =>
-            GatherAsync(new WordPerfectMetadataPlugin(new WordPerfectPluginOptions(maxSourceBytes: 100)), source, null, CancellationToken.None));
+            GatherAsync(new WordPerfectMetadataPlugin(new RecordingTranslationRegistry(), new WordPerfectPluginOptions(maxSourceBytes: 100)), source, null, CancellationToken.None));
 
         Assert.Contains(document.Length.ToString(), exception.Message, StringComparison.Ordinal);
         Assert.Equal(0, source.ChargedBytes);
@@ -268,7 +268,7 @@ public class WordPerfectMetadataPluginTests
         var source = new ByteArrayMetadataStream(document);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            GatherAsync(new WordPerfectMetadataPlugin(), source, null, cancellation.Token));
+            GatherAsync(new WordPerfectMetadataPlugin(new RecordingTranslationRegistry()), source, null, cancellation.Token));
 
         Assert.Equal(0, source.ChargedBytes);
         Assert.Equal(0, source.ReadCount);
@@ -280,7 +280,7 @@ public class WordPerfectMetadataPluginTests
         var document = WordPerfectFixtures.Document(WordPerfectFixtures.TextGroup(17, null, "Title"));
         var source = new ByteArrayMetadataStream(document);
 
-        await GatherAsync(new WordPerfectMetadataPlugin(), source, null, CancellationToken.None);
+        await GatherAsync(new WordPerfectMetadataPlugin(new RecordingTranslationRegistry()), source, null, CancellationToken.None);
 
         Assert.Equal(document.Length, source.ChargedBytes);
         Assert.Equal(1, source.ReadCount);
@@ -335,7 +335,7 @@ public class WordPerfectMetadataPluginTests
         var document = WordPerfectFixtures.WithoutSummary();
         var source = new ByteArrayMetadataStream(document);
 
-        await GatherAsync(new WordPerfectMetadataPlugin(), source, progress, CancellationToken.None);
+        await GatherAsync(new WordPerfectMetadataPlugin(new RecordingTranslationRegistry()), source, progress, CancellationToken.None);
 
         Assert.NotEmpty(progress.Reports);
         Assert.Equal(1, progress.Reports[^1]);
@@ -344,7 +344,7 @@ public class WordPerfectMetadataPluginTests
     private static async Task<Dictionary<string, object>> ExtractAsync(byte[] document)
     {
         var source = new ByteArrayMetadataStream(document);
-        return await GatherAsync(new WordPerfectMetadataPlugin(), source, null, CancellationToken.None);
+        return await GatherAsync(new WordPerfectMetadataPlugin(new RecordingTranslationRegistry()), source, null, CancellationToken.None);
     }
 
     private static string? Text(Dictionary<string, object> result, string key) =>

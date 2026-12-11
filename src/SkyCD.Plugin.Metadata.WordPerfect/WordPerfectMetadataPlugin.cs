@@ -1,3 +1,4 @@
+using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -31,14 +32,12 @@ public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
 
     private readonly WordPerfectPluginOptions options;
 
-    public WordPerfectMetadataPlugin()
-        : this(WordPerfectPluginOptions.Default)
+    public WordPerfectMetadataPlugin(ITranslationRegistry registry, WordPerfectPluginOptions? options = null)
     {
-    }
-
-    public WordPerfectMetadataPlugin(WordPerfectPluginOptions options)
-    {
-        this.options = options ?? throw new ArgumentNullException(nameof(options));
+        this.options = options ?? WordPerfectPluginOptions.Default;
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(WordPerfectMetadataPlugin).Assembly,
+            "SkyCD.Plugin.Metadata.WordPerfect.Translations."));
     }
 
     public IReadOnlyList<string> SupportedExtensions => WordPerfectSchema.Extensions;
