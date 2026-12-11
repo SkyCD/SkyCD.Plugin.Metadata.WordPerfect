@@ -103,7 +103,7 @@ public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
                 return MetadataGatheringResult.Skip(SourceId);
             }
 
-            properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact("image/png", png);
+            properties[KnownPropertyKeys.Thumbnail] = png;
             return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is WordPerfectDecodeException
