@@ -20,7 +20,7 @@ namespace SkyCD.Plugin.Metadata.WordPerfect;
 /// </remarks>
 public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => WordPerfectSchema.MetadataSchemaId;
     public string DisplayName => "Word Perfect Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -42,10 +42,6 @@ public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public string OutputSchemaId => WordPerfectSchema.MetadataSchemaId;
-    public int OutputSchemaVersion => WordPerfectSchema.MetadataSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => WordPerfectSchema.MetadataPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => WordPerfectSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => WordPerfectSchema.ContentTypes;
     public int GatheringPriority => 0;

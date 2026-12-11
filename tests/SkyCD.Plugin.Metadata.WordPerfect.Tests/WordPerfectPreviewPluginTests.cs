@@ -16,15 +16,13 @@ namespace SkyCD.Plugin.Metadata.WordPerfect.Tests;
 public class WordPerfectPreviewPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsWordPerfectDocumentsAndAVersionedPreviewSchema()
+    public void Descriptor_ClaimsWordPerfectDocuments()
     {
         var descriptor = new WordPerfectPreviewPlugin();
 
         Assert.Equal([".wpd", ".wpt"], descriptor.SupportedExtensions);
         Assert.Equal(["application/vnd.wordperfect"], descriptor.SupportedContentTypes);
-        Assert.Equal(WordPerfectSchema.PreviewSchemaId, descriptor.OutputSchemaId);
-        Assert.Equal(2, descriptor.OutputSchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
+
     }
 
     [Fact]

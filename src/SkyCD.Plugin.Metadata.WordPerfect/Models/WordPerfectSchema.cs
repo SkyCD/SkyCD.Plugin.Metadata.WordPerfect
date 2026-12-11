@@ -12,10 +12,8 @@ namespace SkyCD.Plugin.Metadata.WordPerfect.Models;
 public static class WordPerfectSchema
 {
     public const string MetadataSchemaId = "skycd.wordperfect.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.wordperfect.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string Storage = "Storage";
@@ -54,39 +52,6 @@ public static class WordPerfectSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/vnd.wordperfect"];
 
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        Container,
-        Storage,
-        FormatVersion,
-        IsEncrypted,
-        Title,
-        Subject,
-        Author,
-        Keywords,
-        Category,
-        Abstract,
-        Comments,
-        Office,
-        Department,
-        Division,
-        Owner,
-        Project,
-        Publisher,
-        Language,
-        Source,
-        Status,
-        Security,
-        Purpose,
-        RevisionNumber,
-        VersionNumber,
-        DocumentNumber,
-        CreatedAt,
-        CompletedAt,
-        RecordedAt,
-        ModifiedAt,
-        VersionDate
-    ];
-
     /// <summary>Extended document summary tags that carry display text, in publication order.</summary>
     internal static readonly (ushort Tag, string Key)[] TextFields =
     [
@@ -124,5 +89,4 @@ public static class WordPerfectSchema
     ];
 
     /// <summary>Preview results carry the rendered page rather than values, so the schema is identity only.</summary>
-    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }
