@@ -1,0 +1,30 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        word_perfect:
+          exceptions:
+            word_perfect_authentication_required_exception: "The document is protected and requires a password."
+            word_perfect_damaged_compound_difat_chain_exception: "The document contains a damaged compound file structure."
+            word_perfect_damaged_compound_fat_list_exception: "The document contains a damaged compound file structure."
+            word_perfect_damaged_compound_mini_stream_chain_exception: "The document contains a damaged compound file structure."
+            word_perfect_damaged_compound_mini_stream_exception: "The document contains a damaged compound file structure."
+            word_perfect_damaged_compound_stream_chain_exception: "The document contains a damaged compound file structure."
+            word_perfect_damaged_named_compound_chain_exception: "The document contains a damaged compound file structure."
+            word_perfect_document_body_import_exception: "The document body could not be imported."
+            word_perfect_document_parse_exception: "The document could not be read."
+            word_perfect_empty_source_exception: "The document source is empty."
+            word_perfect_invalid_compound_difat_count_exception: "The document contains a damaged compound file structure."
+            word_perfect_invalid_compound_fat_count_exception: "The document contains a damaged compound file structure."
+            word_perfect_invalid_header_exception: "The document header is invalid."
+            word_perfect_missing_compound_directory_exception: "A required part of the document is missing."
+            word_perfect_missing_compound_fat_exception: "A required part of the document is missing."
+            word_perfect_missing_compound_stream_exception: "A required part of the document is missing."
+            word_perfect_source_too_large_exception: "The document exceeds the supported size limit."
+            word_perfect_truncated_compound_document_exception: "The document ended before all expected data could be read."
+            word_perfect_truncated_compound_header_exception: "The document header is incomplete."
+            word_perfect_truncated_document_header_exception: "The document header is incomplete."
+            word_perfect_truncated_named_compound_chain_exception: "The document ended before all expected data could be read."
+            word_perfect_truncated_source_exception: "The document ended before all expected data could be read."
+            word_perfect_unsupported_compound_sector_size_exception: "The document uses an unsupported compound file sector size."
+            word_perfect_unsupported_document_exception: "The document format is unsupported."

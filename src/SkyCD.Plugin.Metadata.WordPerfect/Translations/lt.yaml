@@ -1,0 +1,30 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        word_perfect:
+          exceptions:
+            word_perfect_authentication_required_exception: "Dokumentas apsaugotas slaptažodžiu."
+            word_perfect_damaged_compound_difat_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            word_perfect_damaged_compound_fat_list_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            word_perfect_damaged_compound_mini_stream_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            word_perfect_damaged_compound_mini_stream_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            word_perfect_damaged_compound_stream_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            word_perfect_damaged_named_compound_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            word_perfect_document_body_import_exception: "Nepavyko importuoti dokumento turinio."
+            word_perfect_document_parse_exception: "Nepavyko nuskaityti dokumento."
+            word_perfect_empty_source_exception: "Dokumento šaltinis tuščias."
+            word_perfect_invalid_compound_difat_count_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            word_perfect_invalid_compound_fat_count_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            word_perfect_invalid_header_exception: "Dokumento antraštė netinkama."
+            word_perfect_missing_compound_directory_exception: "Trūksta būtinos dokumento dalies."
+            word_perfect_missing_compound_fat_exception: "Trūksta būtinos dokumento dalies."
+            word_perfect_missing_compound_stream_exception: "Trūksta būtinos dokumento dalies."
+            word_perfect_source_too_large_exception: "Dokumentas viršija palaikomą dydžio ribą."
+            word_perfect_truncated_compound_document_exception: "Dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."
+            word_perfect_truncated_compound_header_exception: "Dokumento antraštė nepilna."
+            word_perfect_truncated_document_header_exception: "Dokumento antraštė nepilna."
+            word_perfect_truncated_named_compound_chain_exception: "Dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."
+            word_perfect_truncated_source_exception: "Dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."
+            word_perfect_unsupported_compound_sector_size_exception: "Dokumente naudojamas nepalaikomas sudėtinio failo sektoriaus dydis."
+            word_perfect_unsupported_document_exception: "Dokumento formatas nepalaikomas."
