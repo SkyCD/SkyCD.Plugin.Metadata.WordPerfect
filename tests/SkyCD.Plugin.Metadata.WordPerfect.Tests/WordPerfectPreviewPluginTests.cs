@@ -18,13 +18,13 @@ public class WordPerfectPreviewPluginTests
     [Fact]
     public void Descriptor_ClaimsWordPerfectDocumentsAndAVersionedPreviewSchema()
     {
-        var descriptor = new WordPerfectPreviewPlugin().Descriptor;
+        var descriptor = new WordPerfectPreviewPlugin();
 
-        Assert.Equal([".wpd", ".wpt"], descriptor.Extensions);
-        Assert.Equal(["application/vnd.wordperfect"], descriptor.ContentTypes);
-        Assert.Equal(WordPerfectSchema.PreviewSchemaId, descriptor.SchemaId);
-        Assert.Equal(2, descriptor.SchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
+        Assert.Equal([".wpd", ".wpt"], descriptor.FileExtensions);
+        Assert.Equal(["application/vnd.wordperfect"], descriptor.FileContentTypes);
+        Assert.Equal(WordPerfectSchema.PreviewSchemaId, descriptor.OutputSchemaId);
+        Assert.Equal(2, descriptor.OutputSchemaVersion);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
     }
 
     [Fact]

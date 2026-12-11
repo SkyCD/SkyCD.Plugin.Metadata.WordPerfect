@@ -54,8 +54,7 @@ public static class WordPerfectSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/vnd.wordperfect"];
 
-    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
+    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
         Container,
         Storage,
         FormatVersion,
@@ -86,7 +85,7 @@ public static class WordPerfectSchema
         RecordedAt,
         ModifiedAt,
         VersionDate
-    ]);
+    ];
 
     /// <summary>Extended document summary tags that carry display text, in publication order.</summary>
     internal static readonly (ushort Tag, string Key)[] TextFields =
@@ -125,5 +124,5 @@ public static class WordPerfectSchema
     ];
 
     /// <summary>Preview results carry the rendered page rather than values, so the schema is identity only.</summary>
-    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

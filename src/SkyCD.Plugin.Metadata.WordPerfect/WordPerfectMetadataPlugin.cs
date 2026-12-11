@@ -20,11 +20,9 @@ namespace SkyCD.Plugin.Metadata.WordPerfect;
 /// </remarks>
 public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Word Perfect Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -44,8 +42,14 @@ public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        WordPerfectSchema.Metadata with { Extensions = WordPerfectSchema.Extensions, ContentTypes = WordPerfectSchema.ContentTypes };
+    public string OutputSchemaId => WordPerfectSchema.MetadataSchemaId;
+    public int OutputSchemaVersion => WordPerfectSchema.MetadataSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => WordPerfectSchema.MetadataPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => WordPerfectSchema.Extensions;
+    public IReadOnlyList<string> FileContentTypes => WordPerfectSchema.ContentTypes;
+    public int FilePriority => 0;
+    public bool IsFileOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
