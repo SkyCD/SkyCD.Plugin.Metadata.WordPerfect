@@ -116,7 +116,7 @@ public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
         }
         catch (Exception exception)
         {
-            throw new WordPerfectDecodeException("the document structure could not be parsed", exception);
+            throw new WordPerfectDocumentParseException(exception);
         }
     }
 }

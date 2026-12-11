@@ -40,19 +40,19 @@ internal static class CompoundFileReader
 
         if (data.Length < HeaderBytes)
         {
-            throw new WordPerfectDecodeException("the compound document header is truncated");
+            throw new WordPerfectTruncatedCompoundHeaderException();
         }
 
         var sectorShift = ReadU16(data, 30);
         if (sectorShift is not (9 or 12))
         {
-            throw new WordPerfectDecodeException("the compound document declares an unsupported sector size");
+            throw new WordPerfectUnsupportedCompoundSectorSizeException();
         }
 
         var sectorSize = 1 << sectorShift;
         if (data.Length < 2 * sectorSize)
         {
-            throw new WordPerfectDecodeException("the compound document is truncated");
+            throw new WordPerfectTruncatedCompoundDocumentException();
         }
 
         // The header occupies the first sector even when version 4 uses 4096-byte sectors.
@@ -60,7 +60,7 @@ internal static class CompoundFileReader
         var fatSectorCount = ReadU32(data, 44);
         if (fatSectorCount > (uint)sectorCount)
         {
-            throw new WordPerfectDecodeException("the compound document declares more FAT sectors than it contains");
+            throw new WordPerfectInvalidCompoundFatCountException();
         }
 
         var fat = ReadFat(data, sectorSize, sectorCount, ReadU32(data, 68), ReadU32(data, 72));
@@ -68,12 +68,11 @@ internal static class CompoundFileReader
         var entries = directory.Length / DirectoryEntryBytes;
         if (entries == 0)
         {
-            throw new WordPerfectDecodeException("the compound document has no directory entries");
+            throw new WordPerfectMissingCompoundDirectoryException();
         }
 
         var streamEntry = FindStream(directory, entries, streamName)
-                          ?? throw new WordPerfectDecodeException(
-                              $"the compound document does not contain the {streamName} stream");
+                          ?? throw new WordPerfectMissingCompoundStreamException(streamName);
         var entryOffset = streamEntry * DirectoryEntryBytes;
         var size = ReadU64(directory, entryOffset + 120);
         if (size > (ulong)int.MaxValue || size > (ulong)maxStreamBytes)
@@ -97,7 +96,7 @@ internal static class CompoundFileReader
     {
         if (difatSectorCount > (uint)sectorCount)
         {
-            throw new WordPerfectDecodeException("the compound document declares more DIFAT sectors than it contains");
+            throw new WordPerfectInvalidCompoundDifatCountException();
         }
 
         var fatSectors = new List<uint>();
@@ -116,7 +115,7 @@ internal static class CompoundFileReader
         {
             if (!IsSector(difatSector, sectorCount) || !visited.Add(difatSector))
             {
-                throw new WordPerfectDecodeException("the compound document DIFAT chain is damaged");
+                throw new WordPerfectDamagedCompoundDifatChainException();
             }
 
             var offset = SectorOffset(difatSector, sectorSize);
@@ -134,7 +133,7 @@ internal static class CompoundFileReader
 
         if (fatSectors.Count > sectorCount)
         {
-            throw new WordPerfectDecodeException("the compound document FAT sector list is damaged");
+            throw new WordPerfectDamagedCompoundFatListException();
         }
 
         var entriesPerSector = sectorSize / 4;
@@ -143,7 +142,7 @@ internal static class CompoundFileReader
         {
             if (!IsSector(sector, sectorCount))
             {
-                throw new WordPerfectDecodeException("the compound document FAT sector list is damaged");
+                throw new WordPerfectDamagedCompoundFatListException();
             }
 
             var offset = SectorOffset(sector, sectorSize);
@@ -155,7 +154,7 @@ internal static class CompoundFileReader
 
         if (fat.Count == 0)
         {
-            throw new WordPerfectDecodeException("the compound document has no FAT");
+            throw new WordPerfectMissingCompoundFatException();
         }
 
         return fat;
@@ -187,7 +186,7 @@ internal static class CompoundFileReader
         {
             if (!IsSector(sector, sectorCount) || !visited.Add(sector))
             {
-                throw new WordPerfectDecodeException("the compound document stream chain is damaged");
+                throw new WordPerfectDamagedCompoundStreamChainException();
             }
 
             var count = Math.Min(sectorSize, size - written);
@@ -205,7 +204,7 @@ internal static class CompoundFileReader
         var miniStreamSize = ReadU64(directory, 120);
         if (miniStreamSize == 0 || miniStreamSize > (ulong)data.Length || miniStreamSize > int.MaxValue)
         {
-            throw new WordPerfectDecodeException("the compound document mini stream is damaged");
+            throw new WordPerfectDamagedCompoundMiniStreamException();
         }
 
         var miniStream = ReadRegularStream(data, sectorSize, sectorCount, fat, ReadU32(directory, 116),
@@ -222,7 +221,7 @@ internal static class CompoundFileReader
         {
             if (sector >= miniSectorCount || sector >= miniFatEntries || !visited.Add(sector))
             {
-                throw new WordPerfectDecodeException("the compound document mini stream chain is damaged");
+                throw new WordPerfectDamagedCompoundMiniStreamChainException();
             }
 
             var count = Math.Min(MiniSectorBytes, size - written);
@@ -231,7 +230,7 @@ internal static class CompoundFileReader
             sector = ReadU32(miniFat, (int)sector * 4);
             if (sector is FreeSector or FatSector or DifatSector)
             {
-                throw new WordPerfectDecodeException("the compound document mini stream chain is damaged");
+                throw new WordPerfectDamagedCompoundMiniStreamChainException();
             }
         }
 
@@ -269,7 +268,7 @@ internal static class CompoundFileReader
     {
         if (!IsSector(sector, sectorCount) || !visited.Add(sector))
         {
-            throw new WordPerfectDecodeException($"the compound document {name} chain is damaged");
+            throw new WordPerfectDamagedNamedCompoundChainException(name);
         }
 
         output.Write(data.AsSpan(SectorOffset(sector, sectorSize), sectorSize));
@@ -279,13 +278,13 @@ internal static class CompoundFileReader
     {
         if (sector >= fat.Count)
         {
-            throw new WordPerfectDecodeException($"the compound document {name} chain is truncated");
+            throw new WordPerfectTruncatedNamedCompoundChainException(name);
         }
 
         var next = fat[(int)sector];
         if (next is FreeSector or FatSector or DifatSector)
         {
-            throw new WordPerfectDecodeException($"the compound document {name} chain is damaged");
+            throw new WordPerfectDamagedNamedCompoundChainException(name);
         }
 
         return next;

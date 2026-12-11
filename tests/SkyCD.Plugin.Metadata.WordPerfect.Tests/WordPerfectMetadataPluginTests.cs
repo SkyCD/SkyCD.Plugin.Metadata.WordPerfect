@@ -233,19 +233,19 @@ public class WordPerfectMetadataPluginTests
     [Fact]
     public async Task EmptySource_IsRejectedAsUnreadable()
     {
-        await Assert.ThrowsAsync<WordPerfectDecodeException>(() => ExtractAsync([]));
+        await Assert.ThrowsAnyAsync<WordPerfectDecodeException>(() => ExtractAsync([]));
     }
 
     [Fact]
     public async Task NonWordPerfectBytes_AreRejectedAsUnreadable()
     {
-        await Assert.ThrowsAsync<WordPerfectDecodeException>(() => ExtractAsync("not a document"u8.ToArray()));
+        await Assert.ThrowsAnyAsync<WordPerfectDecodeException>(() => ExtractAsync("not a document"u8.ToArray()));
     }
 
     [Fact]
     public async Task TruncatedHeader_IsRejectedAsUnreadable()
     {
-        await Assert.ThrowsAsync<WordPerfectDecodeException>(
+        await Assert.ThrowsAnyAsync<WordPerfectDecodeException>(
             () => ExtractAsync([0xFF, (byte)'W', (byte)'P', (byte)'C', 0, 0, 0]));
     }
 
@@ -321,7 +321,7 @@ public class WordPerfectMetadataPluginTests
         var compound = WordPerfectFixtures.WrapInCompoundDocument(
             WordPerfectFixtures.WithoutSummary(), streamName: "SomeOtherStream");
 
-        await Assert.ThrowsAsync<WordPerfectDecodeException>(() => ExtractAsync(compound));
+        await Assert.ThrowsAnyAsync<WordPerfectDecodeException>(() => ExtractAsync(compound));
     }
 
     [Fact]
@@ -330,7 +330,7 @@ public class WordPerfectMetadataPluginTests
         var compound = WordPerfectFixtures.Truncate(
             WordPerfectFixtures.WrapInCompoundDocument(WordPerfectFixtures.WithoutSummary()), 512);
 
-        await Assert.ThrowsAsync<WordPerfectDecodeException>(() => ExtractAsync(compound));
+        await Assert.ThrowsAnyAsync<WordPerfectDecodeException>(() => ExtractAsync(compound));
     }
 
     [Fact]

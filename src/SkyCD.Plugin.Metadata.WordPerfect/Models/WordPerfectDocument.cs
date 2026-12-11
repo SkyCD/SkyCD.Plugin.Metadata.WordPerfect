@@ -55,12 +55,12 @@ internal sealed class WordPerfectDocument
 
         if (data.Length < 16)
         {
-            throw new WordPerfectDecodeException("the document header is truncated");
+            throw new WordPerfectTruncatedDocumentHeaderException();
         }
 
         if (!HasMagic(data))
         {
-            throw new WordPerfectDecodeException("the source does not start with a WordPerfect header");
+            throw new WordPerfectInvalidHeaderException();
         }
 
         var fileType = data[9];

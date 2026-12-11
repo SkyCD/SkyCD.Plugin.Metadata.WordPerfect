@@ -96,7 +96,7 @@ public class WordPerfectBodyTextImporterTests
             WordPerfectFixtures.Text("Before"),
             corrupt));
 
-        Assert.Throws<WordPerfectDecodeException>(() => Read(document));
+        Assert.ThrowsAny<WordPerfectDecodeException>(() => Read(document));
     }
 
     [Fact]

@@ -121,7 +121,7 @@ public class WordPerfectPreviewPluginTests
     [Fact]
     public async Task NonWordPerfectSource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<WordPerfectDecodeException>(() => GetPreviewAsync(new WordPerfectPreviewPlugin(), new ByteArrayMetadataStream("nope"u8.ToArray()), null, CancellationToken.None));
+        await Assert.ThrowsAnyAsync<WordPerfectDecodeException>(() => GetPreviewAsync(new WordPerfectPreviewPlugin(), new ByteArrayMetadataStream("nope"u8.ToArray()), null, CancellationToken.None));
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public class WordPerfectPreviewPluginTests
             corrupt));
         var renderer = new StubRenderer(available: true, image: [9, 9, 9]);
 
-        await Assert.ThrowsAsync<WordPerfectDecodeException>(() =>
+        await Assert.ThrowsAnyAsync<WordPerfectDecodeException>(() =>
             GetPreviewAsync(new WordPerfectPreviewPlugin(WordPerfectPluginOptions.Default, renderer), new ByteArrayMetadataStream(document), null, CancellationToken.None));
 
         Assert.Null(renderer.Text);

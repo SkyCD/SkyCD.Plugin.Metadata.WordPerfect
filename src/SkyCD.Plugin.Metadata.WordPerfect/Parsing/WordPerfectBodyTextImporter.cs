@@ -67,7 +67,7 @@ internal static class WordPerfectBodyTextImporter
         }
         catch (InvalidDataException exception)
         {
-            throw new WordPerfectDecodeException("the document body could not be imported", exception);
+            throw new WordPerfectDocumentBodyImportException(exception);
         }
     }
 
