@@ -24,7 +24,7 @@ namespace SkyCD.Plugin.Metadata.WordPerfect;
 /// </remarks>
 public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "WordPerfect Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -57,7 +57,7 @@ public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
     }
 
     public MediaDescriptor Descriptor =>
-        new(WordPerfectSchema.Extensions, WordPerfectSchema.ContentTypes, WordPerfectSchema.Preview);
+        WordPerfectSchema.Preview with { Extensions = WordPerfectSchema.Extensions, ContentTypes = WordPerfectSchema.ContentTypes };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

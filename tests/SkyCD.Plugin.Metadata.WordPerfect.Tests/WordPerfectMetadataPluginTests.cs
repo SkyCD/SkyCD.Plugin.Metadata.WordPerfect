@@ -20,8 +20,8 @@ public class WordPerfectMetadataPluginTests
 
         Assert.Equal([".wpd", ".wpt"], descriptor.Extensions);
         Assert.Equal(["application/vnd.wordperfect"], descriptor.ContentTypes);
-        Assert.Equal(WordPerfectSchema.MetadataSchemaId, descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal(WordPerfectSchema.MetadataSchemaId, descriptor.SchemaId);
+        Assert.Equal(1, descriptor.SchemaVersion);
     }
 
     [Fact]
@@ -363,7 +363,7 @@ public class WordPerfectMetadataPluginTests
 
     private static void AssertSchemaConformance(Dictionary<string, object> result)
     {
-        var fields = new WordPerfectMetadataPlugin().Descriptor.Schema.PropertyKeys
+        var fields = new WordPerfectMetadataPlugin().Descriptor.PropertyKeys
             .ToHashSet(StringComparer.Ordinal);
 
         Assert.All(result.Keys, key => Assert.True(fields.Contains(key), $"Unknown key {key}."));

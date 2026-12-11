@@ -22,9 +22,9 @@ public class WordPerfectPreviewPluginTests
 
         Assert.Equal([".wpd", ".wpt"], descriptor.Extensions);
         Assert.Equal(["application/vnd.wordperfect"], descriptor.ContentTypes);
-        Assert.Equal(WordPerfectSchema.PreviewSchemaId, descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.PropertyKeys));
+        Assert.Equal(WordPerfectSchema.PreviewSchemaId, descriptor.SchemaId);
+        Assert.Equal(2, descriptor.SchemaVersion);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
     }
 
     [Fact]
