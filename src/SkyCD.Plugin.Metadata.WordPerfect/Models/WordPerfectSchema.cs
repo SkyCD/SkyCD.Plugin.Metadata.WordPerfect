@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -12,10 +12,8 @@ namespace SkyCD.Plugin.Metadata.WordPerfect.Models;
 public static class WordPerfectSchema
 {
     public const string MetadataSchemaId = "skycd.wordperfect.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.wordperfect.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string Storage = "Storage";
@@ -54,40 +52,6 @@ public static class WordPerfectSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/vnd.wordperfect"];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(Storage),
-        new MediaMetadataField(FormatVersion),
-        new MediaMetadataField(IsEncrypted),
-        new MediaMetadataField(Title),
-        new MediaMetadataField(Subject),
-        new MediaMetadataField(Author),
-        new MediaMetadataField(Keywords),
-        new MediaMetadataField(Category),
-        new MediaMetadataField(Abstract),
-        new MediaMetadataField(Comments),
-        new MediaMetadataField(Office),
-        new MediaMetadataField(Department),
-        new MediaMetadataField(Division),
-        new MediaMetadataField(Owner),
-        new MediaMetadataField(Project),
-        new MediaMetadataField(Publisher),
-        new MediaMetadataField(Language),
-        new MediaMetadataField(Source),
-        new MediaMetadataField(Status),
-        new MediaMetadataField(Security),
-        new MediaMetadataField(Purpose),
-        new MediaMetadataField(RevisionNumber),
-        new MediaMetadataField(VersionNumber),
-        new MediaMetadataField(DocumentNumber),
-        new MediaMetadataField(CreatedAt),
-        new MediaMetadataField(CompletedAt),
-        new MediaMetadataField(RecordedAt),
-        new MediaMetadataField(ModifiedAt),
-        new MediaMetadataField(VersionDate)
-    ]);
-
     /// <summary>Extended document summary tags that carry display text, in publication order.</summary>
     internal static readonly (ushort Tag, string Key)[] TextFields =
     [
@@ -125,5 +89,4 @@ public static class WordPerfectSchema
     ];
 
     /// <summary>Preview results carry the rendered page rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }

@@ -14,14 +14,13 @@ namespace SkyCD.Plugin.Metadata.WordPerfect.Tests;
 public class WordPerfectMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsWordPerfectDocumentsAndAVersionedSchema()
+    public void Descriptor_ClaimsWordPerfectDocuments()
     {
-        var descriptor = new WordPerfectMetadataPlugin().Descriptor;
+        var descriptor = new WordPerfectMetadataPlugin();
 
-        Assert.Equal([".wpd", ".wpt"], descriptor.Extensions);
-        Assert.Equal(["application/vnd.wordperfect"], descriptor.ContentTypes);
-        Assert.Equal(WordPerfectSchema.MetadataSchemaId, descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal([".wpd", ".wpt"], descriptor.SupportedExtensions);
+        Assert.Equal(["application/vnd.wordperfect"], descriptor.SupportedContentTypes);
+
     }
 
     [Fact]
@@ -92,7 +91,6 @@ public class WordPerfectMetadataPluginTests
         Assert.Equal(new DateTimeOffset(2024, 7, 5, 12, 30, 15, TimeSpan.Zero),
             Timestamp(result, WordPerfectSchema.VersionDate));
 
-        AssertSchemaConformance(result);
     }
 
     [Fact]
@@ -106,7 +104,6 @@ public class WordPerfectMetadataPluginTests
         Assert.False(Boolean(result, WordPerfectSchema.IsEncrypted));
         Assert.Equal(4, result.Count);
         Assert.Null(Text(result, WordPerfectSchema.Title));
-        AssertSchemaConformance(result);
     }
 
     [Fact]
@@ -127,7 +124,6 @@ public class WordPerfectMetadataPluginTests
 
         Assert.Equal("5", Text(result, WordPerfectSchema.FormatVersion));
         Assert.Null(Text(result, WordPerfectSchema.Title));
-        AssertSchemaConformance(result);
     }
 
     [Fact]
@@ -300,7 +296,6 @@ public class WordPerfectMetadataPluginTests
 
         Assert.Equal("compound", Text(result, WordPerfectSchema.Storage));
         Assert.Equal("Wrapped", Text(result, WordPerfectSchema.Title));
-        AssertSchemaConformance(result);
     }
 
     [Fact]
@@ -360,14 +355,6 @@ public class WordPerfectMetadataPluginTests
 
     private static DateTimeOffset? Timestamp(Dictionary<string, object> result, string key) =>
         result.GetValueOrDefault(key) as DateTimeOffset?;
-
-    private static void AssertSchemaConformance(Dictionary<string, object> result)
-    {
-        var fields = new WordPerfectMetadataPlugin().Descriptor.Schema.Fields
-            .ToDictionary(field => field.Key, StringComparer.Ordinal);
-
-        Assert.All(result.Keys, key => Assert.True(fields.ContainsKey(key), $"Unknown key {key}."));
-    }
 
     private sealed class CollectingProgress : IProgress<MediaProgress>
     {

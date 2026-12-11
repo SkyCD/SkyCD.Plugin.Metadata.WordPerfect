@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -24,13 +24,10 @@ namespace SkyCD.Plugin.Metadata.WordPerfect;
 /// </remarks>
 public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => WordPerfectSchema.PreviewSchemaId;
     public string DisplayName => "WordPerfect Preview";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -56,13 +53,15 @@ public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
         this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
 
-    public MediaDescriptor Descriptor =>
-        new(WordPerfectSchema.Extensions, WordPerfectSchema.ContentTypes, WordPerfectSchema.Preview);
+    public IReadOnlyList<string> SupportedExtensions => WordPerfectSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => WordPerfectSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (!IsSupported(input))
             return MetadataGatheringResult.Skip(SourceId);
 
         if (!renderer.IsAvailable)
@@ -104,7 +103,7 @@ public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
                 return MetadataGatheringResult.Skip(SourceId);
             }
 
-            properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact("image/png", png);
+            properties[KnownPropertyKeys.Thumbnail] = png;
             return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is WordPerfectDecodeException
