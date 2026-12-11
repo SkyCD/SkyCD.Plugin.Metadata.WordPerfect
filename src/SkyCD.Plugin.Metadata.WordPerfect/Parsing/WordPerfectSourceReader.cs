@@ -50,7 +50,7 @@ internal static class WordPerfectSourceReader
             }
             catch (EndOfStreamException exception)
             {
-                throw new WordPerfectDecodeException("the source ended before its reported length", exception);
+                throw new WordPerfectTruncatedSourceException(exception);
             }
         }
         else
@@ -73,7 +73,7 @@ internal static class WordPerfectSourceReader
         }
 
         if (bytes.Length == 0)
-            throw new WordPerfectDecodeException("the source is empty");
+            throw new WordPerfectEmptySourceException();
 
         if (CompoundFileReader.HasSignature(bytes))
         {
@@ -84,7 +84,7 @@ internal static class WordPerfectSourceReader
 
         if (!WordPerfectDocument.HasMagic(bytes))
         {
-            throw new WordPerfectDecodeException("the source is not a WordPerfect document");
+            throw new WordPerfectUnsupportedDocumentException();
         }
 
         return new WordPerfectSource(bytes, "flat");
