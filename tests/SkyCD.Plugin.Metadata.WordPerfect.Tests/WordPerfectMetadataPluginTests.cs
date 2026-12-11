@@ -363,10 +363,10 @@ public class WordPerfectMetadataPluginTests
 
     private static void AssertSchemaConformance(Dictionary<string, object> result)
     {
-        var fields = new WordPerfectMetadataPlugin().Descriptor.Schema.Fields
-            .ToDictionary(field => field.Key, StringComparer.Ordinal);
+        var fields = new WordPerfectMetadataPlugin().Descriptor.Schema.PropertyKeys
+            .ToHashSet(StringComparer.Ordinal);
 
-        Assert.All(result.Keys, key => Assert.True(fields.ContainsKey(key), $"Unknown key {key}."));
+        Assert.All(result.Keys, key => Assert.True(fields.Contains(key), $"Unknown key {key}."));
     }
 
     private sealed class CollectingProgress : IProgress<MediaProgress>
