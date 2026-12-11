@@ -18,8 +18,8 @@ public class WordPerfectMetadataPluginTests
     {
         var descriptor = new WordPerfectMetadataPlugin();
 
-        Assert.Equal([".wpd", ".wpt"], descriptor.FileExtensions);
-        Assert.Equal(["application/vnd.wordperfect"], descriptor.FileContentTypes);
+        Assert.Equal([".wpd", ".wpt"], descriptor.SupportedExtensions);
+        Assert.Equal(["application/vnd.wordperfect"], descriptor.SupportedContentTypes);
         Assert.Equal(WordPerfectSchema.MetadataSchemaId, descriptor.OutputSchemaId);
         Assert.Equal(1, descriptor.OutputSchemaVersion);
     }

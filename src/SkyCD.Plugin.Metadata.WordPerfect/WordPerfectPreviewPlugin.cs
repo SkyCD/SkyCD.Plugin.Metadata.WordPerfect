@@ -58,10 +58,10 @@ public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
     public int OutputSchemaVersion => WordPerfectSchema.PreviewSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => WordPerfectSchema.PreviewPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => WordPerfectSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => WordPerfectSchema.ContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => WordPerfectSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => WordPerfectSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

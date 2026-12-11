@@ -20,8 +20,8 @@ public class WordPerfectPreviewPluginTests
     {
         var descriptor = new WordPerfectPreviewPlugin();
 
-        Assert.Equal([".wpd", ".wpt"], descriptor.FileExtensions);
-        Assert.Equal(["application/vnd.wordperfect"], descriptor.FileContentTypes);
+        Assert.Equal([".wpd", ".wpt"], descriptor.SupportedExtensions);
+        Assert.Equal(["application/vnd.wordperfect"], descriptor.SupportedContentTypes);
         Assert.Equal(WordPerfectSchema.PreviewSchemaId, descriptor.OutputSchemaId);
         Assert.Equal(2, descriptor.OutputSchemaVersion);
         Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
