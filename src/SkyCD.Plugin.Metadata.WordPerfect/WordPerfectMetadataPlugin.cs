@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
@@ -32,7 +33,7 @@ public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
 
     private readonly WordPerfectPluginOptions options;
 
-    public WordPerfectMetadataPlugin(ITranslationRegistry registry, WordPerfectPluginOptions? options = null)
+    public WordPerfectMetadataPlugin(ITranslationService registry, WordPerfectPluginOptions? options = null)
     {
         this.options = options ?? WordPerfectPluginOptions.Default;
         ArgumentNullException.ThrowIfNull(registry);
