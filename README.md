@@ -88,7 +88,3 @@ scan a folder, and the **Fill missing data…** command for the files you select
   `dotnet build src/SkyCD.Plugin.Metadata.WordPerfect/SkyCD.Plugin.Metadata.WordPerfect.csproj -c Release`
   and
   `dotnet test tests/SkyCD.Plugin.Metadata.WordPerfect.Tests/SkyCD.Plugin.Metadata.WordPerfect.Tests.csproj -c Release`.
-
-## License
-
-[MIT](LICENSE). Bundled dependencies retain their own licenses.
