@@ -5,10 +5,7 @@ exceptions:
         word_perfect:
           exceptions:
             word_perfect_authentication_required_exception: "Dokumentas apsaugotas slaptažodžiu."
-            word_perfect_damaged_compound_difat_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
-            word_perfect_damaged_compound_fat_list_exception: "Dokumento sudėtinio failo struktūra pažeista."
             word_perfect_damaged_compound_mini_stream_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
-            word_perfect_damaged_compound_mini_stream_exception: "Dokumento sudėtinio failo struktūra pažeista."
             word_perfect_damaged_compound_stream_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
             word_perfect_damaged_named_compound_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
             word_perfect_document_body_import_exception: "Nepavyko importuoti dokumento turinio."
@@ -18,7 +15,6 @@ exceptions:
             word_perfect_invalid_compound_fat_count_exception: "Dokumento sudėtinio failo struktūra pažeista."
             word_perfect_invalid_header_exception: "Dokumento antraštė netinkama."
             word_perfect_missing_compound_directory_exception: "Trūksta būtinos dokumento dalies."
-            word_perfect_missing_compound_fat_exception: "Trūksta būtinos dokumento dalies."
             word_perfect_missing_compound_stream_exception: "Trūksta būtinos dokumento dalies."
             word_perfect_source_too_large_exception: "Dokumentas viršija palaikomą dydžio ribą."
             word_perfect_truncated_compound_document_exception: "Dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."

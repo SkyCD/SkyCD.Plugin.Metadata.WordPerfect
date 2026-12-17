@@ -1,8 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using OpenMcdf;
 using SkyCD.Plugin.Metadata.WordPerfect.Exceptions;
+using OpenMcdfFileFormatException = OpenMcdf.FileFormatException;
 
 namespace SkyCD.Plugin.Metadata.WordPerfect.Parsing;
 
@@ -11,16 +11,16 @@ namespace SkyCD.Plugin.Metadata.WordPerfect.Parsing;
 /// </summary>
 /// <remarks>
 /// WordPerfect 7 and later wrap the document in a compound file and keep the WordPerfect stream under
-/// <c>PerfectOffice_MAIN</c>. This reader exists instead of a package dependency to keep the dependency tree
-/// small; the usual .NET compound-file library is MPL-2.0 (<c>docs/legal/dependency-policy.md</c>).
-/// Only the read path is implemented, every declared size is checked against the bytes actually present, and
-/// chain traversal is bounded by the sector count, so a damaged header cannot cause an unbounded walk.
+/// <c>PerfectOffice_MAIN</c>. Stream access is delegated to OpenMcdf, an MPL-2.0 package the dependency policy
+/// classifies as approved Reciprocal (<c>docs/legal/dependency-policy.md</c>). This adapter validates the header
+/// against the bytes actually present, keeps every read inside the caller's byte bound, and maps compound-file
+/// and truncation failures to the plugin's decode errors, so a damaged header cannot cause an unbounded walk or
+/// allocation.
 /// </remarks>
 internal static class CompoundFileReader
 {
     private const int HeaderBytes = 512;
-    private const int DirectoryEntryBytes = 128;
-    private const int MiniSectorBytes = 64;
+    private const int MiniStreamCutoff = 4096;
 
     private const uint FreeSector = 0xFFFFFFFF;
     private const uint EndOfChain = 0xFFFFFFFE;
@@ -57,250 +57,90 @@ internal static class CompoundFileReader
 
         // The header occupies the first sector even when version 4 uses 4096-byte sectors.
         var sectorCount = (data.Length - sectorSize) / sectorSize;
-        var fatSectorCount = ReadU32(data, 44);
-        if (fatSectorCount > (uint)sectorCount)
+        if (ReadU32(data, 44) > (uint)sectorCount)
         {
             throw new WordPerfectInvalidCompoundFatCountException();
         }
 
-        var fat = ReadFat(data, sectorSize, sectorCount, ReadU32(data, 68), ReadU32(data, 72));
-        var directory = ReadChain(data, sectorSize, sectorCount, fat, ReadU32(data, 48), "directory");
-        var entries = directory.Length / DirectoryEntryBytes;
-        if (entries == 0)
-        {
-            throw new WordPerfectMissingCompoundDirectoryException();
-        }
-
-        var streamEntry = FindStream(directory, entries, streamName)
-                          ?? throw new WordPerfectMissingCompoundStreamException(streamName);
-        var entryOffset = streamEntry * DirectoryEntryBytes;
-        var size = ReadU64(directory, entryOffset + 120);
-        if (size > (ulong)int.MaxValue || size > (ulong)maxStreamBytes)
-        {
-            throw new WordPerfectSourceTooLargeException((long)Math.Min(size, long.MaxValue), maxStreamBytes);
-        }
-
-        if (size == 0)
-        {
-            return [];
-        }
-
-        var startSector = ReadU32(directory, entryOffset + 116);
-        return size < ReadU32(data, 56)
-            ? ReadMiniStream(data, sectorSize, sectorCount, fat, directory, startSector, (int)size)
-            : ReadRegularStream(data, sectorSize, sectorCount, fat, startSector, (int)size);
-    }
-
-    private static List<uint> ReadFat(byte[] data, int sectorSize, int sectorCount, uint firstDifatSector,
-        uint difatSectorCount)
-    {
-        if (difatSectorCount > (uint)sectorCount)
+        if (ReadU32(data, 72) > (uint)sectorCount)
         {
             throw new WordPerfectInvalidCompoundDifatCountException();
         }
 
-        var fatSectors = new List<uint>();
-        for (var index = 0; index < 109; index++)
+        var directorySector = ReadU32(data, 48);
+        if (directorySector == EndOfChain)
         {
-            var sector = ReadU32(data, 76 + (index * 4));
-            if (sector is not (FreeSector or EndOfChain))
-            {
-                fatSectors.Add(sector);
-            }
+            throw new WordPerfectMissingCompoundDirectoryException();
         }
 
-        var difatSector = firstDifatSector;
-        var visited = new HashSet<uint>();
-        for (var index = 0u; index < difatSectorCount; index++)
+        if (directorySector >= (uint)sectorCount)
         {
-            if (!IsSector(difatSector, sectorCount) || !visited.Add(difatSector))
-            {
-                throw new WordPerfectDamagedCompoundDifatChainException();
-            }
-
-            var offset = SectorOffset(difatSector, sectorSize);
-            for (var slot = 0; slot < (sectorSize / 4) - 1; slot++)
-            {
-                var sector = ReadU32(data, offset + (slot * 4));
-                if (sector is not (FreeSector or EndOfChain))
-                {
-                    fatSectors.Add(sector);
-                }
-            }
-
-            difatSector = ReadU32(data, offset + sectorSize - 4);
+            throw new WordPerfectDamagedNamedCompoundChainException("directory");
         }
 
-        if (fatSectors.Count > sectorCount)
+        // A header reference beyond the complete sectors present means the document is truncated or damaged;
+        // OpenMcdf reads the mini FAT lazily, so a one-sector stream could otherwise hide the missing sector.
+        var miniFatSector = ReadU32(data, 60);
+        if (miniFatSector is not (EndOfChain or FreeSector or FatSector or DifatSector)
+            && miniFatSector >= (uint)sectorCount)
         {
-            throw new WordPerfectDamagedCompoundFatListException();
+            throw new WordPerfectDamagedNamedCompoundChainException("mini FAT");
         }
 
-        var entriesPerSector = sectorSize / 4;
-        var fat = new List<uint>(fatSectors.Count * entriesPerSector);
-        foreach (var sector in fatSectors)
+        var isMini = false;
+        try
         {
-            if (!IsSector(sector, sectorCount))
+            using var storage = RootStorage.Open(new MemoryStream(data, writable: false), StorageModeFlags.None);
+            if (!storage.TryGetEntryInfo(streamName, out var info) || info.Type is not EntryType.Stream)
             {
-                throw new WordPerfectDamagedCompoundFatListException();
+                throw new WordPerfectMissingCompoundStreamException(streamName);
             }
 
-            var offset = SectorOffset(sector, sectorSize);
-            for (var slot = 0; slot < entriesPerSector; slot++)
+            var size = info.Length;
+            if (size > int.MaxValue || size > maxStreamBytes)
             {
-                fat.Add(ReadU32(data, offset + (slot * 4)));
+                throw new WordPerfectSourceTooLargeException(size, maxStreamBytes);
+            }
+
+            if (size == 0)
+            {
+                return [];
+            }
+
+            isMini = size < MiniStreamCutoff;
+            if (!storage.TryOpenStream(streamName, out var source))
+            {
+                throw isMini
+                    ? new WordPerfectDamagedCompoundMiniStreamChainException()
+                    : new WordPerfectDamagedCompoundStreamChainException();
+            }
+
+            using (source)
+            {
+                var result = new byte[(int)size];
+                source.ReadExactly(result, 0, (int)size);
+                return result;
             }
         }
-
-        if (fat.Count == 0)
+        catch (Exception exception) when (IsCompoundFailure(exception))
         {
-            throw new WordPerfectMissingCompoundFatException();
-        }
+            if (exception is EndOfStreamException)
+            {
+                throw new WordPerfectTruncatedNamedCompoundChainException(streamName);
+            }
 
-        return fat;
+            throw isMini
+                ? new WordPerfectDamagedCompoundMiniStreamChainException()
+                : new WordPerfectDamagedCompoundStreamChainException();
+        }
     }
 
-    private static byte[] ReadChain(byte[] data, int sectorSize, int sectorCount, List<uint> fat, uint firstSector,
-        string name)
-    {
-        using var output = new MemoryStream();
-        var visited = new HashSet<uint>();
-        var sector = firstSector;
-        while (sector != EndOfChain)
-        {
-            WriteSector(data, sectorSize, sectorCount, fat, sector, name, visited, output);
-            sector = NextSector(fat, sector, name);
-        }
-
-        return output.ToArray();
-    }
-
-    private static byte[] ReadRegularStream(byte[] data, int sectorSize, int sectorCount, List<uint> fat,
-        uint startSector, int size)
-    {
-        var result = new byte[size];
-        var visited = new HashSet<uint>();
-        var sector = startSector;
-        var written = 0;
-        while (written < size)
-        {
-            if (!IsSector(sector, sectorCount) || !visited.Add(sector))
-            {
-                throw new WordPerfectDamagedCompoundStreamChainException();
-            }
-
-            var count = Math.Min(sectorSize, size - written);
-            Buffer.BlockCopy(data, SectorOffset(sector, sectorSize), result, written, count);
-            written += count;
-            sector = NextSector(fat, sector, "stream");
-        }
-
-        return result;
-    }
-
-    private static byte[] ReadMiniStream(byte[] data, int sectorSize, int sectorCount, List<uint> fat,
-        byte[] directory, uint startSector, int size)
-    {
-        var miniStreamSize = ReadU64(directory, 120);
-        if (miniStreamSize == 0 || miniStreamSize > (ulong)data.Length || miniStreamSize > int.MaxValue)
-        {
-            throw new WordPerfectDamagedCompoundMiniStreamException();
-        }
-
-        var miniStream = ReadRegularStream(data, sectorSize, sectorCount, fat, ReadU32(directory, 116),
-            (int)miniStreamSize);
-        var miniFat = ReadChain(data, sectorSize, sectorCount, fat, ReadU32(data, 60), "mini FAT");
-        var miniSectorCount = miniStream.Length / MiniSectorBytes;
-        var miniFatEntries = miniFat.Length / 4;
-
-        var result = new byte[size];
-        var visited = new HashSet<uint>();
-        var sector = startSector;
-        var written = 0;
-        while (written < size)
-        {
-            if (sector >= miniSectorCount || sector >= miniFatEntries || !visited.Add(sector))
-            {
-                throw new WordPerfectDamagedCompoundMiniStreamChainException();
-            }
-
-            var count = Math.Min(MiniSectorBytes, size - written);
-            Buffer.BlockCopy(miniStream, (int)sector * MiniSectorBytes, result, written, count);
-            written += count;
-            sector = ReadU32(miniFat, (int)sector * 4);
-            if (sector is FreeSector or FatSector or DifatSector)
-            {
-                throw new WordPerfectDamagedCompoundMiniStreamChainException();
-            }
-        }
-
-        return result;
-    }
-
-    private static int? FindStream(byte[] directory, int entries, string streamName)
-    {
-        for (var index = 1; index < entries; index++)
-        {
-            var offset = index * DirectoryEntryBytes;
-            if (directory[offset + 66] != 2)
-            {
-                continue;
-            }
-
-            var nameBytes = ReadU16(directory, offset + 64);
-            if (nameBytes is < 2 or > 64 || (nameBytes & 1) != 0)
-            {
-                continue;
-            }
-
-            var name = Encoding.Unicode.GetString(directory, offset, nameBytes - 2);
-            if (string.Equals(name, streamName, StringComparison.OrdinalIgnoreCase))
-            {
-                return index;
-            }
-        }
-
-        return null;
-    }
-
-    private static void WriteSector(byte[] data, int sectorSize, int sectorCount, List<uint> fat, uint sector,
-        string name, HashSet<uint> visited, Stream output)
-    {
-        if (!IsSector(sector, sectorCount) || !visited.Add(sector))
-        {
-            throw new WordPerfectDamagedNamedCompoundChainException(name);
-        }
-
-        output.Write(data.AsSpan(SectorOffset(sector, sectorSize), sectorSize));
-    }
-
-    private static uint NextSector(List<uint> fat, uint sector, string name)
-    {
-        if (sector >= fat.Count)
-        {
-            throw new WordPerfectTruncatedNamedCompoundChainException(name);
-        }
-
-        var next = fat[(int)sector];
-        if (next is FreeSector or FatSector or DifatSector)
-        {
-            throw new WordPerfectDamagedNamedCompoundChainException(name);
-        }
-
-        return next;
-    }
-
-    private static bool IsSector(uint sector, int sectorCount) => sector < (uint)sectorCount;
-
-    private static int SectorOffset(uint sector, int sectorSize) =>
-        checked((int)(((long)sector + 1) * sectorSize));
+    private static bool IsCompoundFailure(Exception exception) =>
+        exception is OpenMcdfFileFormatException or IOException or ArgumentOutOfRangeException or OverflowException;
 
     private static ushort ReadU16(byte[] data, int offset) =>
         (ushort)(data[offset] | (data[offset + 1] << 8));
 
     private static uint ReadU32(byte[] data, int offset) =>
         (uint)(data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24));
-
-    private static ulong ReadU64(byte[] data, int offset) =>
-        ReadU32(data, offset) | ((ulong)ReadU32(data, offset + 4) << 32);
 }
