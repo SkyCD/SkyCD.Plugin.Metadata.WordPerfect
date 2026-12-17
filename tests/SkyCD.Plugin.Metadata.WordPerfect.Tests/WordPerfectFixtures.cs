@@ -261,6 +261,52 @@ internal static class WordPerfectFixtures
 
     public static byte[] Truncate(byte[] data, int bytes) => data.AsSpan(0, data.Length - bytes).ToArray();
 
+    /// <summary>A compound document whose WordPerfect stream spans several regular sectors.</summary>
+    public static byte[] LargeCompoundDocument() => WrapInCompoundDocument(new byte[4096]);
+
+    /// <summary>Makes the regular stream's first FAT entry point back at itself, forming a cycle.</summary>
+    public static byte[] CycleRegularStreamChain(byte[] data)
+    {
+        WriteU32(data, SectorOffset(0) + (2 * 4), 2);
+        return data;
+    }
+
+    /// <summary>Ends the regular stream's FAT chain after its first sector, before its declared size.</summary>
+    public static byte[] TruncateRegularStreamChain(byte[] data)
+    {
+        WriteU32(data, SectorOffset(0) + (2 * 4), EndOfChain);
+        return data;
+    }
+
+    /// <summary>Makes the mini stream's first mini FAT entry point back at itself, forming a cycle.</summary>
+    public static byte[] CycleMiniStreamChain(byte[] data)
+    {
+        var start = ReadU32(data, DirectoryEntryOffset(1) + 116);
+        WriteU32(data, MiniFatOffset(data) + ((int)start * 4), start);
+        return data;
+    }
+
+    /// <summary>Ends the mini stream's mini FAT chain after its first mini sector.</summary>
+    public static byte[] TruncateMiniStreamChain(byte[] data)
+    {
+        var start = ReadU32(data, DirectoryEntryOffset(1) + 116);
+        WriteU32(data, MiniFatOffset(data) + ((int)start * 4), EndOfChain);
+        return data;
+    }
+
+    /// <summary>Rewrites the declared length of the WordPerfect stream without changing the bytes it carries.</summary>
+    public static byte[] SetDeclaredStreamSize(byte[] data, ulong size)
+    {
+        WriteU64(data, DirectoryEntryOffset(1) + 120, size);
+        return data;
+    }
+
+    private static int MiniFatOffset(byte[] data) =>
+        SectorOffset((int)ReadU32(data, 60));
+
+    private static int DirectoryEntryOffset(int index) =>
+        SectorOffset(1) + (128 * index);
+
     private static byte[] Group(ushort tag, byte[] name, byte[] value)
     {
         var body = new byte[4 + name.Length + value.Length];
@@ -357,6 +403,9 @@ internal static class WordPerfectFixtures
     private static int SectorOffset(int sector) => 512 + (sector * 512);
 
     private static int RoundUp(int value, int unit) => ((value + unit - 1) / unit) * unit;
+
+    private static uint ReadU32(byte[] data, int offset) =>
+        (uint)(data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24));
 
     private static void WriteU16(byte[] data, int offset, ushort value)
     {

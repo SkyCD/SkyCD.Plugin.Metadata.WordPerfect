@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
         <EmbeddedResource Include="Translations/*.yaml" />
+        <!-- MPL-2.0 (approved Reciprocal per docs/legal/dependency-policy.md): tested OLE2 compound-file reader. -->
+        <PackageReference Include="OpenMcdf" Version="3.4.0"/>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
     </ItemGroup>
     <ItemGroup>
