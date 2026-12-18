@@ -76,6 +76,12 @@ scan a folder, and the **Fill missing data…** command for the files you select
 - Nothing is written back to disk, and the plugin only holds the file's bytes in memory, so a
   document cannot make SkyCD open some other file.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [OpenMcdf](third-party-licenses/OpenMcdf) (MPL-2.0)
+
 ## Contributing
 
 - Report bugs and request features through
