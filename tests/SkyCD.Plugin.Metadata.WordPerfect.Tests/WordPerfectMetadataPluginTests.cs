@@ -370,7 +370,7 @@ public class WordPerfectMetadataPluginTests
         using (var input = new MetadataGatheringInput("fixture.wpd", source) { Progress = progress })
         {
             var properties = new Dictionary<string, object>();
-            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture.wpd"), properties, input, token);
+            await gatherer.GatherAsync(input, properties, token);
             return properties;
         }
     }
