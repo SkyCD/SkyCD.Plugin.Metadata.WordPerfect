@@ -1,10 +1,9 @@
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.WordPerfect.Exceptions;
 using SkyCD.Plugin.Metadata.WordPerfect.Models;
 using SkyCD.Plugin.Metadata.WordPerfect.Parsing;
@@ -20,7 +19,7 @@ namespace SkyCD.Plugin.Metadata.WordPerfect;
 /// and fields the document does not carry are omitted rather than published as empty strings, so "unknown"
 /// stays distinguishable from "none".
 /// </remarks>
-public sealed class WordPerfectMetadataPlugin : IMetadataGatherer
+public sealed class WordPerfectMetadataPlugin : IMetadataGathererCapability
 {
     public string SourceId => WordPerfectSchema.MetadataSchemaId;
     public string DisplayName => "Word Perfect Metadata";

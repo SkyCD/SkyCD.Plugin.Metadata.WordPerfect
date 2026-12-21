@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.WordPerfect.Exceptions;
 using Xunit;
 using SkyCD.Plugin.Metadata.WordPerfect.Models;
@@ -363,7 +363,7 @@ public class WordPerfectMetadataPluginTests
         public void Report(MediaProgress value) => Reports.Add(value.Fraction);
     }
 
-    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGathererCapability gatherer,
         ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
     {
         using (source)

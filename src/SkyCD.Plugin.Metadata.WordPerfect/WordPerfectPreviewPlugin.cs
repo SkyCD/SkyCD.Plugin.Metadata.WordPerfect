@@ -1,9 +1,9 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.WordPerfect.Exceptions;
 using SkyCD.Plugin.Metadata.WordPerfect.Export;
 using SkyCD.Plugin.Metadata.WordPerfect.Models;
@@ -22,7 +22,7 @@ namespace SkyCD.Plugin.Metadata.WordPerfect;
 /// same failures as extraction, which keeps "no preview" distinguishable from "cannot read". Rendering
 /// itself is delegated to <see cref="IWordPerfectThumbnailRenderer"/>.
 /// </remarks>
-public sealed class WordPerfectPreviewPlugin : IMetadataGatherer
+public sealed class WordPerfectPreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => WordPerfectSchema.PreviewSchemaId;
     public string DisplayName => "WordPerfect Preview";
